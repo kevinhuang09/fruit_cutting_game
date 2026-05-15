@@ -1,0 +1,469 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>切水果遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 700px;
+            background: linear-gradient(to bottom, #f0f4ff 0%, #e8ecff 100%);
+            border: 3px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.1);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            border-bottom: 2px solid #333;
+        }
+
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .status {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2196F3;
+        }
+
+        .game-area {
+            position: absolute;
+            top: 60px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            cursor: crosshair;
+        }
+
+        .item {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+        }
+
+        .item:hover {
+            transform: scale(1.15);
+        }
+
+        .item.cut {
+            pointer-events: none;
+        }
+
+        .item-half {
+            position: absolute;
+            width: 30px;
+            height: 60px;
+            font-size: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+            pointer-events: none;
+        }
+
+        .item-half.left {
+            animation: fallLeft 0.8s ease-in forwards;
+        }
+
+        .item-half.right {
+            animation: fallRight 0.8s ease-in forwards;
+        }
+
+        @keyframes fallLeft {
+            0% {
+                transform: translateX(0) translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateX(-40px) translateY(400px) rotate(-20deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fallRight {
+            0% {
+                transform: translateX(0) translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateX(40px) translateY(400px) rotate(20deg);
+                opacity: 0;
+            }
+        }
+
+        .bottom-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #d32f2f 0%, #ff6f00 100%);
+            z-index: 50;
+            box-shadow: 0 -2px 8px rgba(211, 47, 47, 0.5);
+        }
+
+        .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            border-radius: 10px;
+        }
+
+        .game-over-screen.show {
+            display: flex;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .game-over-text {
+            font-size: 48px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .final-score {
+            font-size: 32px;
+            color: #ffd700;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .restart-btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .cut-effect {
+            position: absolute;
+            font-size: 30px;
+            pointer-events: none;
+            animation: cutFade 0.6s ease-out forwards;
+        }
+
+        @keyframes cutFade {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+        }
+
+        .combo-text {
+            position: absolute;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6f00;
+            pointer-events: none;
+            animation: comboFloat 1s ease-out forwards;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes comboFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="score">分數: <span id="scoreValue">0</span></div>
+            <div class="status" id="status">遊戲中...</div>
+        </div>
+        <div class="game-area" id="gameArea"></div>
+        <div class="bottom-line"></div>
+        <div class="game-over-screen" id="gameOverScreen">
+            <div class="game-over-text">遊戲結束</div>
+            <div class="final-score">最終分數: <span id="finalScore">0</span></div>
+            <button class="restart-btn" onclick="restartGame()">重新開始</button>
+        </div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('gameArea');
+        const scoreValue = document.getElementById('scoreValue');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const finalScore = document.getElementById('finalScore');
+        const statusText = document.getElementById('status');
+
+        const items = ['🍎', '🍊', '🍌', '🥕', '🍰'];
+        let score = 0;
+        let gameRunning = true;
+        let itemCount = 0;
+        let activeItems = 0;
+
+        // 創建音效
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(frequency = 800, duration = 0.1, type = 'sine') {
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (e) {
+                console.log('音效播放失敗');
+            }
+        }
+
+        function playCutSound() {
+            // 切割音效：高音 + 低音組合
+            playSound(1200, 0.08);
+            setTimeout(() => playSound(800, 0.12), 30);
+        }
+
+        function createItem() {
+            if (!gameRunning) return;
+
+            const item = document.createElement('div');
+            item.className = 'item';
+            const emoji = items[Math.floor(Math.random() * items.length)];
+            item.textContent = emoji;
+            item.id = 'item-' + itemCount++;
+
+            const randomX = Math.random() * (gameArea.clientWidth - 60);
+            item.style.left = randomX + 'px';
+            item.style.top = '-60px';
+
+            gameArea.appendChild(item);
+            activeItems++;
+
+            let top = -60;
+            const speed = 2 + Math.random() * 2;
+            const itemHeight = gameArea.clientHeight;
+            let itemInterval;
+
+            itemInterval = setInterval(() => {
+                if (!gameRunning) {
+                    clearInterval(itemInterval);
+                    return;
+                }
+
+                top += speed;
+                item.style.top = top + 'px';
+
+                // 檢查是否到達底部
+                if (top > itemHeight) {
+                    clearInterval(itemInterval);
+                    activeItems--;
+                    if (!item.classList.contains('cut')) {
+                        // 物品到達底部未被切割 - 遊戲結束
+                        endGame();
+                    } else {
+                        item.remove();
+                    }
+                }
+            }, 30);
+
+            item.addEventListener('click', (e) => {
+                if (!gameRunning || item.classList.contains('cut')) return;
+
+                e.stopPropagation();
+                clearInterval(itemInterval);
+                item.classList.add('cut');
+
+                // 播放切割音效
+                playCutSound();
+
+                // 獲取物品位置
+                const rect = item.getBoundingClientRect();
+                const gameRect = gameArea.getBoundingClientRect();
+                const itemX = rect.left - gameRect.left;
+                const itemY = rect.top - gameRect.top;
+
+                // 創建左半部分
+                const leftHalf = document.createElement('div');
+                leftHalf.className = 'item-half left';
+                leftHalf.textContent = emoji;
+                leftHalf.style.left = itemX + 'px';
+                leftHalf.style.top = itemY + 'px';
+                leftHalf.style.width = '30px';
+                leftHalf.style.overflow = 'hidden';
+                gameArea.appendChild(leftHalf);
+
+                // 創建右半部分
+                const rightHalf = document.createElement('div');
+                rightHalf.className = 'item-half right';
+                rightHalf.textContent = emoji;
+                rightHalf.style.left = (itemX + 30) + 'px';
+                rightHalf.style.top = itemY + 'px';
+                rightHalf.style.width = '30px';
+                rightHalf.style.marginLeft = '-30px';
+                rightHalf.style.overflow = 'hidden';
+                gameArea.appendChild(rightHalf);
+
+                // 創建切割效果
+                createCutEffect(itemX, itemY);
+
+                // 增加分數
+                score += 10;
+                scoreValue.textContent = score;
+
+                // 創建分數浮動文字
+                createComboText(itemX, itemY, '+10');
+
+                // 移除原物品
+                item.remove();
+
+                // 移除半部分
+                setTimeout(() => {
+                    leftHalf.remove();
+                    rightHalf.remove();
+                }, 800);
+            });
+        }
+
+        function createCutEffect(x, y) {
+            const cutEffect = document.createElement('div');
+            cutEffect.className = 'cut-effect';
+            cutEffect.textContent = '✂️';
+            cutEffect.style.left = (x + 15) + 'px';
+            cutEffect.style.top = (y + 15) + 'px';
+            gameArea.appendChild(cutEffect);
+
+            setTimeout(() => cutEffect.remove(), 600);
+        }
+
+        function createComboText(x, y, text) {
+            const comboText = document.createElement('div');
+            comboText.className = 'combo-text';
+            comboText.textContent = text;
+            comboText.style.left = (x + 10) + 'px';
+            comboText.style.top = (y - 20) + 'px';
+            gameArea.appendChild(comboText);
+
+            setTimeout(() => comboText.remove(), 1000);
+        }
+
+        function spawnWave() {
+            if (!gameRunning) return;
+
+            const count = 2 + Math.floor(Math.random() * 2); // 2-3 個物品
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    createItem();
+                }, i * 400);
+            }
+
+            // 下一波物品
+            setTimeout(spawnWave, 2500);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            statusText.textContent = '遊戲結束！';
+            statusText.style.color = '#d32f2f';
+            finalScore.textContent = score;
+            gameOverScreen.classList.add('show');
+        }
+
+        function restartGame() {
+            score = 0;
+            gameRunning = true;
+            itemCount = 0;
+            activeItems = 0;
+            scoreValue.textContent = '0';
+            statusText.textContent = '遊戲中...';
+            statusText.style.color = '#2196F3';
+            gameOverScreen.classList.remove('show');
+            gameArea.innerHTML = '';
+            spawnWave();
+        }
+
+        // 開始遊戲
+        spawnWave();
+    </script>
+</body>
+</html>
